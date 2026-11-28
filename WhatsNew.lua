@@ -15,6 +15,17 @@ HHT:AddGerman({
 -- Release notes, newest first. Keys: v = version, en / de = one line per change.
 local NOTES = {
     {
+        v = "1.8.1",
+        en = {
+            "Cooldowns: fixed the blocked-action error some players got when getting hit in combat. The icons now stay visible and change in combat as they should.",
+            "Cooldowns: an icon that appears in combat shows up at the end of the row instead of at an old, far-away spot.",
+        },
+        de = {
+            "Cooldowns: Der Blockierte-Aktion-Fehler, den manche beim Getroffenwerden im Kampf hatten, ist behoben. Die Symbole bleiben im Kampf sichtbar und wechseln wie vorgesehen.",
+            "Cooldowns: Ein Symbol, das im Kampf erscheint, taucht am Ende der Reihe auf statt an einem alten, weit entfernten Platz.",
+        },
+    },
+    {
         v = "1.8.0",
         en = {
             "New module Pet Claw: a button that shows when your pet has enough focus for Claw. It dims or hides below the limit you set, shows the global cooldown and your key, and an optional ring around it fills with the focus of your pet. It is part of the quick install.",

@@ -252,8 +252,16 @@ local function MakeSingle(self, e)
     return s
 end
 
+-- The icon is anchored by the secure button, so in combat it cannot be shown or hidden. Its alpha can still change,
+-- so the icon stays shown out of combat (while it belongs on the bar) and the alpha does the hiding.
+local function SetIconVisible(ic, has, vis)
+    local a = (has and vis) and 1 or 0
+    if ic:GetAlpha() ~= a then ic:SetAlpha(a) end
+    if not InCombatLockdown() and ic:IsShown() ~= has then ic:SetShown(has) end
+end
+
 local function HideSingle(s)
-    if InCombatLockdown() then s.ic:Hide() else s.holder:Hide() end
+    if InCombatLockdown() then s.ic:SetAlpha(0) else s.holder:Hide() end
 end
 
 function M:HideSingles()
@@ -315,6 +323,7 @@ function M:TickSingle(show)
     local base = table.concat({ db.size, db.shape, db.borderSize, db.borderAlpha, db.numbers and 1 or 0, db.names and 1 or 0,
         db.grow, db.perRow, db.spacing, bar and "b" or "s", HHT.GlowSig() }, ",")
     local seen, binds, bindSig = {}, {}, {}
+    local parked = {}
     for idx, e in ipairs(db.spells) do
         if e.on then
             if not e.id then db.nextId = (db.nextId or 0) + 1; e.id = db.nextId end
@@ -356,9 +365,13 @@ function M:TickSingle(show)
                     end
                     if s.follow ~= bar then SetFollow(s, bar, canMove) end
                     if bar then
-                        if fits and (restyle or s.slot ~= slot) then
-                            self:Place(s.holder, slot - 1)
-                            s.slot = slot
+                        if fits then
+                            if restyle or s.slot ~= slot then
+                                self:Place(s.holder, slot - 1)
+                                s.slot = slot
+                            end
+                        elseif item then
+                            parked[#parked + 1] = { s, restyle }
                         end
                     elseif restyle then
                         self.positions["s" .. e.id] = self:DefaultPos(idx - 1)
@@ -380,15 +393,24 @@ function M:TickSingle(show)
                         HHT.Keys.Apply(s.ic, db, item.rs.name)
                     end
                     Paint(s.ic, item, db)
-                    if s.ic:IsShown() ~= vis then s.ic:SetShown(vis) end
+                    SetIconVisible(s.ic, true, vis)
                     if key and not item.demo then
                         binds[#binds + 1] = { key, s.btn:GetName() }
                         bindSig[#bindSig + 1] = key .. ">" .. e.id
                     end
-                elseif s.ic:IsShown() then
-                    s.ic:Hide()
+                else
+                    SetIconVisible(s.ic, false, false)
                 end
             end
+        end
+    end
+    -- Icons that are hidden right now wait behind the visible ones, so one that appears in combat (when nothing can
+    -- be moved) shows up at the end of the row.
+    for _, p in ipairs(parked) do
+        slot = slot + 1
+        if p[2] or p[1].slot ~= slot then
+            self:Place(p[1].holder, slot - 1)
+            p[1].slot = slot
         end
     end
     for e, s in pairs(self.singles) do
@@ -408,7 +430,8 @@ function M:Tick()
     local show = HHT:ShouldShow(db.visibility, self)
     -- bar layout: the bar frame is the first slot and the drag handle, the icons line up from it
     local wantBar = db.layout ~= "single" and show
-    if f:IsShown() ~= wantBar then f:SetShown(wantBar) end
+    -- the bar anchors the secure icon holders, so in combat the game does not let the addon show or hide it
+    if f:IsShown() ~= wantBar and not (InCombatLockdown() and f:IsProtected()) then f:SetShown(wantBar) end
     self:TickSingle(show)
 end
 
